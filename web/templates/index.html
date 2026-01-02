@@ -1,0 +1,38 @@
+{{define "content"}}
+<div class="page-header">
+  <h2>Elasticsearch Indices</h2>
+  <p class="subtitle">Click on an index to search its documents</p>
+</div>
+
+{{if .Indices}}
+<div class="table-container">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Index Name</th>
+        <th>Documents</th>
+        <th>Size</th>
+        <th>Health</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{range .Indices}}
+      <tr class="clickable-row" onclick="window.location='/index/{{.Name}}'">
+        <td class="index-name">{{.Name}}</td>
+        <td>{{.DocsCount}}</td>
+        <td>{{.StoreSize}}</td>
+        <td>
+          <span class="badge badge-{{.Health}}">{{.Health}}</span>
+        </td>
+        <td>{{.Status}}</td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+</div>
+{{else}}
+<div class="empty-state">
+  <p>No indices found</p>
+</div>
+{{end}} {{end}}

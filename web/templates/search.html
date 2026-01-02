@@ -1,0 +1,255 @@
+{{define "search-content"}}
+<div class="page-header">
+  <h2>Search: {{.IndexName}}</h2>
+  <a href="/" class="back-link">← Back to indices</a>
+</div>
+
+<div class="search-container">
+  <form method="POST" action="/index/{{.IndexName}}/search" class="search-form">
+    <div class="search-inputs">
+      <div class="search-field-group">
+        <div class="filters-header">
+          <button id="toggle-filters-btn" class="small filters-toggle" aria-expanded="false">{{if gt (len .Fields) 8}}Show filters{{else}}Hide filters{{end}}</button>
+          <span class="filters-info">{{len .Fields}} fields</span>
+        </div>
+
+        <div id="filters-panel" class="filters-panel {{if gt (len .Fields) 8}}collapsed{{end}}" data-index="{{.IndexName}}">
+          <table class="structure-table">
+            <thead>
+              <tr><th style="width:60px">Use</th><th>Field</th><th>Value</th></tr>
+            </thead>
+            <tbody>
+              {{range $i, $f := .Fields}}
+              <tr>
+                <td>
+                  <input type="checkbox" id="chk-{{$i}}" name="field" value="{{$f}}" {{if inSlice $f $.Result.SearchFields}}checked{{end}} />
+                </td>
+                <td><label for="chk-{{$i}}">{{$f}}</label></td>
+                <td>
+                  <input type="text" name="value_{{$f}}" class="search-input" placeholder="value for {{$f}}" value="{{index $.Result.FieldValues $f}}" {{if not (inSlice $f $.Result.SearchFields)}}disabled{{end}} />
+                </td>
+              </tr>
+              {{end}}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="search-input-group">
+        <input
+          type="text"
+          name="query"
+          id="query"
+          placeholder="(Optional) General search across selected fields or all fields"
+          value="{{.Result.Query}}"
+          class="search-input"
+        />
+        <button type="submit" class="search-button">Search</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+{{if .Result}}
+<div class="results-info">
+  <p>Found <strong>{{.Result.TotalHits}}</strong> documents</p>
+  <div class="actions">
+    <button id="view-structure-btn" class="small">View structure</button>
+    <button id="copy-structure-btn" class="small" data-json='{{toJSON (getFieldMappings .Result)}}'>Copy structure</button>
+    <button id="copy-results-btn" class="small" data-json='{{toJSON .Result.Documents}}'>Copy results</button>
+  </div>
+</div>
+
+<div id="structure-panel" class="structure-panel" style="display:none">
+  <h3>Document Structure</h3>
+  <table class="structure-table">
+    <thead>
+      <tr><th>Field</th><th>Type</th><th>Details</th></tr>
+    </thead>
+    <tbody>
+      {{range getFieldMappings .Result}}
+      <tr>
+        <td>{{.Name}}</td>
+        <td>{{.Type}}</td>
+        <td>
+          {{if .Mapping}}
+            {{if index .Mapping "fields"}}
+              <span class="badge badge-yellow">multi-field</span>
+            {{end}}
+            {{if index .Mapping "properties"}}
+              <span class="badge badge-green">object</span>
+            {{end}}
+            <button class="small copy-mapping" data-json='{{toJSON .Mapping}}'>Copy mapping</button>
+          {{end}}
+        </td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+</div>
+
+{{if .Result.Documents}}
+<div class="table-wrapper">
+  <table class="data-table records-table">
+    <thead>
+      <tr>
+        <th class="sticky-col">Document ID</th>
+        {{range $field := .Result.Fields}} {{if ne $field "_all"}}
+        <th>{{$field}}</th>
+        {{end}} {{end}}
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{range .Result.Documents}}
+      <tr>
+        <td class="doc-id sticky-col">{{.ID}}</td>
+        {{$doc := .}} {{range $field := $.Result.Fields}} {{if ne $field
+        "_all"}}
+        <td class="field-value">
+          {{$value := index $doc.Source $field}} {{if isMap $value}}
+          <pre class="nested-json">{{toJSON $value}}</pre>
+          {{else if isSlice $value}}
+          <pre class="nested-json">{{toJSON $value}}</pre>
+          {{else}} {{$value}} {{end}}
+        </td>
+        {{end}} {{end}}
+        <td><button class="copy-row" data-json='{{toJSON $doc}}'>Copy</button></td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+</div>
+
+{{if gt .Result.TotalPages 1}}
+<div class="pagination">
+  {{if gt .Result.Page 1}}
+  <form
+    method="POST"
+    action="/index/{{$.IndexName}}/search"
+    style="display: inline"
+  >
+    <input type="hidden" name="query" value="{{.Result.Query}}" />
+    {{range .Result.SearchFields}}<input type="hidden" name="field" value="{{.}}" /><input type="hidden" name="value_{{.}}" value="{{index $.Result.FieldValues .}}" />{{end}}
+    <input type="hidden" name="page" value="{{sub .Result.Page 1}}" />
+    <button type="submit" class="page-button">← Previous</button>
+  </form>
+  {{end}}
+
+  <span class="page-info">Page {{.Result.Page}} of {{.Result.TotalPages}}</span>
+
+  {{if lt .Result.Page .Result.TotalPages}}
+  <form
+    method="POST"
+    action="/index/{{$.IndexName}}/search"
+    style="display: inline"
+  >
+    <input type="hidden" name="query" value="{{.Result.Query}}" />
+    {{range .Result.SearchFields}}<input type="hidden" name="field" value="{{.}}" /><input type="hidden" name="value_{{.}}" value="{{index $.Result.FieldValues .}}" />{{end}}
+    <input type="hidden" name="page" value="{{add .Result.Page 1}}" />
+    <button type="submit" class="page-button">Next →</button>
+  </form>
+  {{end}}
+</div>
+{{end}}
+
+<script>
+  (function(){
+    const viewBtn = document.getElementById('view-structure-btn');
+    if (viewBtn) {
+      viewBtn.addEventListener('click', function(){
+        const panel = document.getElementById('structure-panel');
+        const isHidden = panel.style.display === 'none' || panel.style.display === '';
+        panel.style.display = isHidden ? 'block' : 'none';
+        this.textContent = isHidden ? 'Hide structure' : 'View structure';
+      });
+    }
+
+    const copyStructure = document.getElementById('copy-structure-btn');
+    if (copyStructure) {
+      copyStructure.addEventListener('click', function(){
+        const json = this.getAttribute('data-json') || '[]';
+        navigator.clipboard.writeText(json).then(()=> alert('Structure copied to clipboard')).catch(()=> alert('Copy failed'));
+      });
+    }
+
+    // Toggle corresponding value input when a field checkbox is changed
+    document.querySelectorAll('input[name="field"]').forEach(cb => {
+      cb.addEventListener('change', function(){
+        const field = this.value;
+        const inputs = document.getElementsByName('value_' + field);
+        if (inputs && inputs.length > 0) {
+          const inp = inputs[0];
+          inp.disabled = !this.checked;
+          // If unchecked, clear the value to avoid accidental submission
+          if (!this.checked) inp.value = '';
+        }
+      });
+    });
+
+    // Ensure initial enable/disable state matches checkboxes
+    document.querySelectorAll('input[name="field"]').forEach(cb => {
+      const field = cb.value;
+      const inputs = document.getElementsByName('value_' + field);
+      if (inputs && inputs.length > 0) {
+        inputs[0].disabled = !cb.checked;
+      }
+    });
+
+    // Collapsible filters panel: preserve state per index in localStorage and toggle
+    const filtersPanel = document.getElementById('filters-panel');
+    const filtersToggle = document.getElementById('toggle-filters-btn');
+    if (filtersPanel && filtersToggle) {
+      const indexName = filtersPanel.getAttribute('data-index') || '';
+      const key = 'filters-collapsed-' + encodeURIComponent(indexName);
+
+      // Initialize from saved value if present
+      const saved = localStorage.getItem(key);
+      if (saved !== null) {
+        if (saved === 'true') filtersPanel.classList.add('collapsed'); else filtersPanel.classList.remove('collapsed');
+      }
+
+      const setToggleText = () => {
+        const collapsed = filtersPanel.classList.contains('collapsed');
+        filtersToggle.textContent = collapsed ? 'Show filters' : 'Hide filters';
+        filtersToggle.setAttribute('aria-expanded', (!collapsed).toString());
+      };
+
+      setToggleText();
+
+      filtersToggle.addEventListener('click', function(){
+        filtersPanel.classList.toggle('collapsed');
+        setToggleText();
+        localStorage.setItem(key, filtersPanel.classList.contains('collapsed') ? 'true' : 'false');
+      });
+    }
+
+    const copyResults = document.getElementById('copy-results-btn');
+    if (copyResults) {
+      copyResults.addEventListener('click', function(){
+        const json = this.getAttribute('data-json') || '[]';
+        navigator.clipboard.writeText(json).then(()=> alert('Results copied to clipboard')).catch(()=> alert('Copy failed'));
+      });
+    }
+
+    document.querySelectorAll('.copy-row').forEach(btn => {
+      btn.addEventListener('click', function(){
+        const json = this.getAttribute('data-json') || '';
+        navigator.clipboard.writeText(json).then(()=> alert('Document copied')).catch(()=> alert('Copy failed'));
+      });
+    });
+
+    document.querySelectorAll('.copy-mapping').forEach(btn => {
+      btn.addEventListener('click', function(){
+        const json = this.getAttribute('data-json') || '';
+        navigator.clipboard.writeText(json).then(()=> alert('Mapping copied')).catch(()=> alert('Copy failed'));
+      });
+    });
+  })();
+</script>
+
+{{else}}
+<div class="empty-state">
+  <p>No documents found</p>
+</div>
+{{end}} {{end}} {{end}}

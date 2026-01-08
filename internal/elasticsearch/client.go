@@ -221,7 +221,139 @@ func (c *Client) SearchDocuments(ctx context.Context, req models.SearchRequest, 
 
 	var query map[string]interface{}
 
-	if req.Query == "" {
+	// Determine if we should treat selection as "all" fields
+	useAll := len(req.Fields) == 0
+	for _, f := range req.Fields {
+		if f == "_all" {
+			useAll = true
+			break
+		}
+	}
+
+	// If per-field values are provided (and _all is NOT selected), build a bool must query combining them.
+	if !useAll && req.FieldValues != nil && len(req.FieldValues) > 0 {
+		// Get field mappings to determine field types
+		fieldMappings, err := c.GetIndexFieldMappings(ctx, indexName)
+		if err != nil {
+			log.Printf("Warning: Could not get field mappings: %v", err)
+		}
+
+		// Create a map for quick field type lookup
+		fieldTypes := make(map[string]string)
+		for _, fm := range fieldMappings {
+			fieldTypes[fm.Name] = fm.Type
+		}
+
+		must := make([]map[string]interface{}, 0, len(req.FieldValues))
+		for field, val := range req.FieldValues {
+			fieldType := fieldTypes[field]
+
+			// Build query based on field type
+			var fieldQuery map[string]interface{}
+
+			// Check if this is a numeric, date, or boolean field
+			isNumeric := fieldType == "long" || fieldType == "integer" || fieldType == "short" ||
+				fieldType == "byte" || fieldType == "double" || fieldType == "float" ||
+				fieldType == "half_float" || fieldType == "scaled_float"
+			isDate := fieldType == "date"
+			isBoolean := fieldType == "boolean"
+
+			if isNumeric || isDate || isBoolean {
+				// Use term query for exact matching on numeric/date/boolean fields
+				fieldQuery = map[string]interface{}{
+					"term": map[string]interface{}{
+						field: val,
+					},
+				}
+			} else {
+				// Use wildcard and match queries for text/keyword fields
+				wildcardValue := fmt.Sprintf("*%s*", val)
+				fieldQuery = map[string]interface{}{
+					"bool": map[string]interface{}{
+						"should": []map[string]interface{}{
+							// Try wildcard on keyword field (for exact field mappings)
+							{
+								"wildcard": map[string]interface{}{
+									field + ".keyword": map[string]interface{}{
+										"value":            wildcardValue,
+										"case_insensitive": true,
+										"rewrite":          "constant_score",
+									},
+								},
+							},
+							// Try wildcard on the field itself (for keyword-type fields)
+							{
+								"wildcard": map[string]interface{}{
+									field: map[string]interface{}{
+										"value":            wildcardValue,
+										"case_insensitive": true,
+										"rewrite":          "constant_score",
+									},
+								},
+							},
+							// Fallback to match for analyzed fields
+							{
+								"match": map[string]interface{}{
+									field: map[string]interface{}{
+										"query":    val,
+										"operator": "AND",
+									},
+								},
+							},
+						},
+						"minimum_should_match": 1,
+					},
+				}
+			}
+			must = append(must, fieldQuery)
+		}
+
+		// If a general query is also provided, include it as an additional must clause
+		if req.Query != "" {
+			if useAll {
+				must = append(must, map[string]interface{}{
+					"simple_query_string": map[string]interface{}{
+						"query":            req.Query,
+						"default_operator": "AND",
+					},
+				})
+			} else if len(req.Fields) == 1 {
+				must = append(must, map[string]interface{}{
+					"match": map[string]interface{}{
+						req.Fields[0]: map[string]interface{}{
+							"query":    req.Query,
+							"operator": "AND",
+						},
+					},
+				})
+			} else {
+				must = append(must, map[string]interface{}{
+					"multi_match": map[string]interface{}{
+						"query":  req.Query,
+						"fields": req.Fields,
+						"type":   "best_fields",
+					},
+				})
+			}
+		}
+
+		query = map[string]interface{}{
+			"query": map[string]interface{}{
+				"bool": map[string]interface{}{
+					"must": must,
+				},
+			},
+			"sort": []map[string]interface{}{
+				{
+					"updated_at": map[string]interface{}{
+						"order": "desc",
+					},
+				},
+			},
+			"from": from,
+			"size": req.Size,
+		}
+	} else if req.Query == "" {
 		// Match all documents if no query
 		query = map[string]interface{}{
 			"query": map[string]interface{}{
@@ -240,61 +372,34 @@ func (c *Client) SearchDocuments(ctx context.Context, req models.SearchRequest, 
 	} else {
 		// Search query
 		// If fields contain "_all" or no fields are provided, search across all fields
-		useAll := len(req.Fields) == 0
-		for _, f := range req.Fields {
-			if f == "_all" {
-				useAll = true
-				break
-			}
-		}
-
-		// If per-field values are provided (and _all is NOT selected), build a bool must query combining them.
-		if !useAll && req.FieldValues != nil && len(req.FieldValues) > 0 {
-			must := make([]map[string]interface{}, 0, len(req.FieldValues))
-			for field, val := range req.FieldValues {
-				must = append(must, map[string]interface{}{
-					"match": map[string]interface{}{
-						field: map[string]interface{}{
-							"query":    val,
-							"operator": "AND",
-						},
-					},
-				})
-			}
-
-			// If a general query is also provided, include it as an additional must clause
-			if req.Query != "" {
-				if useAll {
-					must = append(must, map[string]interface{}{
-						"simple_query_string": map[string]interface{}{
-							"query":            req.Query,
-							"default_operator": "AND",
-						},
-					})
-				} else if len(req.Fields) == 1 {
-					must = append(must, map[string]interface{}{
-						"match": map[string]interface{}{
-							req.Fields[0]: map[string]interface{}{
-								"query":    req.Query,
-								"operator": "AND",
-							},
-						},
-					})
-				} else {
-					must = append(must, map[string]interface{}{
-						"multi_match": map[string]interface{}{
-							"query":  req.Query,
-							"fields": req.Fields,
-							"type":   "best_fields",
-						},
-					})
-				}
-			}
-
+		if useAll {
+			// Search across all fields using simple_query_string for better special character handling
 			query = map[string]interface{}{
 				"query": map[string]interface{}{
-					"bool": map[string]interface{}{
-						"must": must,
+					"simple_query_string": map[string]interface{}{
+						"query":            req.Query,
+						"default_operator": "AND",
+					},
+				},
+				"sort": []map[string]interface{}{
+					{
+						"updated_at": map[string]interface{}{
+							"order": "desc",
+						},
+					},
+				},
+				"from": from,
+				"size": req.Size,
+			}
+		} else if len(req.Fields) == 1 {
+			// Search specific field using match query with operator AND for partial matching
+			query = map[string]interface{}{
+				"query": map[string]interface{}{
+					"match": map[string]interface{}{
+						req.Fields[0]: map[string]interface{}{
+							"query":    req.Query,
+							"operator": "AND",
+						},
 					},
 				},
 				"sort": []map[string]interface{}{
@@ -308,67 +413,24 @@ func (c *Client) SearchDocuments(ctx context.Context, req models.SearchRequest, 
 				"size": req.Size,
 			}
 		} else {
-			// No per-field values: fall back to previous behavior
-			if useAll {
-				// Search across all fields using simple_query_string for better special character handling
-				query = map[string]interface{}{
-					"query": map[string]interface{}{
-						"simple_query_string": map[string]interface{}{
-							"query":            req.Query,
-							"default_operator": "AND",
+			// Multiple fields: use multi_match
+			query = map[string]interface{}{
+				"query": map[string]interface{}{
+					"multi_match": map[string]interface{}{
+						"query":  req.Query,
+						"fields": req.Fields,
+						"type":   "best_fields",
+					},
+				},
+				"sort": []map[string]interface{}{
+					{
+						"updated_at": map[string]interface{}{
+							"order": "desc",
 						},
 					},
-					"sort": []map[string]interface{}{
-						{
-							"updated_at": map[string]interface{}{
-								"order": "desc",
-							},
-						},
-					},
-					"from": from,
-					"size": req.Size,
-				}
-			} else if len(req.Fields) == 1 {
-				// Search specific field using match query with operator AND for partial matching
-				query = map[string]interface{}{
-					"query": map[string]interface{}{
-						"match": map[string]interface{}{
-							req.Fields[0]: map[string]interface{}{
-								"query":    req.Query,
-								"operator": "AND",
-							},
-						},
-					},
-					"sort": []map[string]interface{}{
-						{
-							"updated_at": map[string]interface{}{
-								"order": "desc",
-							},
-						},
-					},
-					"from": from,
-					"size": req.Size,
-				}
-			} else {
-				// Multiple fields: use multi_match
-				query = map[string]interface{}{
-					"query": map[string]interface{}{
-						"multi_match": map[string]interface{}{
-							"query":  req.Query,
-							"fields": req.Fields,
-							"type":   "best_fields",
-						},
-					},
-					"sort": []map[string]interface{}{
-						{
-							"updated_at": map[string]interface{}{
-								"order": "desc",
-							},
-						},
-					},
-					"from": from,
-					"size": req.Size,
-				}
+				},
+				"from": from,
+				"size": req.Size,
 			}
 		}
 	}

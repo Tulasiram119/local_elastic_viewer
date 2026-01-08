@@ -144,12 +144,34 @@ func templatesGlobPattern() string {
 	return filepath.Join(root, "web", "templates", "*.html")
 }
 
+// renderError renders a themed error page
+func (h *Handler) renderError(w http.ResponseWriter, statusCode int, title, message, details string) {
+	w.WriteHeader(statusCode)
+
+	data := map[string]interface{}{
+		"Title":        title,
+		"ErrorTitle":   title,
+		"ErrorMessage": message,
+		"ErrorDetails": details,
+	}
+
+	// Try to render the themed error page
+	if err := h.templates.ExecuteTemplate(w, "base", data); err != nil {
+		// Fallback to plain error if template fails
+		log.Printf("Error rendering error template: %v", err)
+		http.Error(w, fmt.Sprintf("%s: %s", title, message), statusCode)
+	}
+}
+
 // IndexListHandler displays all Elasticsearch indices
 func (h *Handler) IndexListHandler(w http.ResponseWriter, r *http.Request) {
 	indices, err := h.esClient.ListIndices(r.Context())
 	if err != nil {
 		log.Printf("Error listing indices: %v", err)
-		http.Error(w, "Error fetching indices", http.StatusInternalServerError)
+		h.renderError(w, http.StatusInternalServerError,
+			"Failed to Load Indices",
+			"We couldn't retrieve the list of Elasticsearch indices. Please check your connection.",
+			err.Error())
 		return
 	}
 
@@ -165,6 +187,9 @@ func (h *Handler) IndexListHandler(w http.ResponseWriter, r *http.Request) {
 
 	if err := h.templates.ExecuteTemplate(w, "base", data); err != nil {
 		log.Printf("Error rendering template: %v", err)
-		http.Error(w, "Error rendering page", http.StatusInternalServerError)
+		h.renderError(w, http.StatusInternalServerError,
+			"Template Rendering Error",
+			"An error occurred while displaying the page.",
+			err.Error())
 	}
 }

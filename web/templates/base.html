@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{{.Title}} - Elasticsearch Viewer</title>
     <link rel="stylesheet" href="/static/css/style.css" />
-    <link rel="icon" href="/static/favicon.ico">
+    <link rel="icon" href="/static/favicon.ico" />
   </head>
   <body>
     <header>
@@ -27,8 +27,8 @@
     </header>
 
     <main class="container">
-      {{if .IndexName}} {{template "search-content" .}} {{else}} {{template
-      "content" .}} {{end}}
+      {{if .ErrorTitle}} {{template "error-content" .}} {{else if .IndexName}}
+      {{template "search-content" .}} {{else}} {{template "content" .}} {{end}}
     </main>
 
     <footer>

@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"bytes"
+	"fmt"
 	"log"
 	"net/http"
 	"strconv"
@@ -21,7 +22,10 @@ func (h *Handler) SearchPageHandler(w http.ResponseWriter, r *http.Request) {
 	fields, err := h.esClient.GetIndexFields(r.Context(), indexName)
 	if err != nil {
 		log.Printf("Error getting fields: %v", err)
-		http.Error(w, "Error fetching index fields", http.StatusInternalServerError)
+		h.renderError(w, http.StatusInternalServerError,
+			"Failed to Load Index Fields",
+			fmt.Sprintf("We couldn't retrieve field information for index '%s'.", indexName),
+			err.Error())
 		return
 	}
 
@@ -36,7 +40,10 @@ func (h *Handler) SearchPageHandler(w http.ResponseWriter, r *http.Request) {
 	result, err := h.esClient.SearchDocuments(r.Context(), searchReq, indexName)
 	if err != nil {
 		log.Printf("Error searching documents: %v", err)
-		http.Error(w, "Error searching documents", http.StatusInternalServerError)
+		h.renderError(w, http.StatusInternalServerError,
+			"Search Failed",
+			"An error occurred while performing the initial search.",
+			err.Error())
 		return
 	}
 
@@ -55,7 +62,10 @@ func (h *Handler) SearchPageHandler(w http.ResponseWriter, r *http.Request) {
 	var buf bytes.Buffer
 	if err := h.templates.ExecuteTemplate(&buf, "base", data); err != nil {
 		log.Printf("Error rendering template: %v", err)
-		http.Error(w, "Error rendering page", http.StatusInternalServerError)
+		h.renderError(w, http.StatusInternalServerError,
+			"Template Rendering Error",
+			"An error occurred while displaying the search page.",
+			err.Error())
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -69,7 +79,10 @@ func (h *Handler) SearchHandler(w http.ResponseWriter, r *http.Request) {
 
 	// Parse form data
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "Error parsing form", http.StatusBadRequest)
+		h.renderError(w, http.StatusBadRequest,
+			"Invalid Form Data",
+			"The search form data could not be processed. Please try again.",
+			err.Error())
 		return
 	}
 
@@ -135,7 +148,10 @@ func (h *Handler) SearchHandler(w http.ResponseWriter, r *http.Request) {
 	result, err := h.esClient.SearchDocuments(r.Context(), searchReq, indexName)
 	if err != nil {
 		log.Printf("Error searching documents: %v", err)
-		http.Error(w, "Error searching documents", http.StatusInternalServerError)
+		h.renderError(w, http.StatusInternalServerError,
+			"Search Failed",
+			"An error occurred while executing the search query. Please check your search parameters.",
+			err.Error())
 		return
 	}
 
@@ -157,7 +173,10 @@ func (h *Handler) SearchHandler(w http.ResponseWriter, r *http.Request) {
 	var buf bytes.Buffer
 	if err := h.templates.ExecuteTemplate(&buf, "base", data); err != nil {
 		log.Printf("Error rendering template: %v", err)
-		http.Error(w, "Error rendering page", http.StatusInternalServerError)
+		h.renderError(w, http.StatusInternalServerError,
+			"Template Rendering Error",
+			"An error occurred while displaying the search results.",
+			err.Error())
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")

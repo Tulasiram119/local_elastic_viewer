@@ -248,8 +248,8 @@ func (c *Client) SearchDocuments(ctx context.Context, req models.SearchRequest, 
 			}
 		}
 
-		// If per-field values are provided, build a bool must query combining them.
-		if req.FieldValues != nil && len(req.FieldValues) > 0 {
+		// If per-field values are provided (and _all is NOT selected), build a bool must query combining them.
+		if !useAll && req.FieldValues != nil && len(req.FieldValues) > 0 {
 			must := make([]map[string]interface{}, 0, len(req.FieldValues))
 			for field, val := range req.FieldValues {
 				must = append(must, map[string]interface{}{
@@ -371,6 +371,13 @@ func (c *Client) SearchDocuments(ctx context.Context, req models.SearchRequest, 
 				}
 			}
 		}
+	}
+
+	// Log the final query that's going to be sent to Elasticsearch for debugging
+	if qjson, err := json.MarshalIndent(query, "", "  "); err == nil {
+		log.Printf("SearchDocuments query for index %s: %s", indexName, string(qjson))
+	} else {
+		log.Printf("SearchDocuments: error marshaling query for debug: %v", err)
 	}
 
 	var buf bytes.Buffer

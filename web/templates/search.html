@@ -184,17 +184,69 @@
           // If unchecked, clear the value to avoid accidental submission
           if (!this.checked) inp.value = '';
         }
+
+        // Special handling for the special "_all" checkbox: checking it clears others
+        if (field === '_all') {
+          if (this.checked) {
+            document.querySelectorAll('input[name="field"]').forEach(other => {
+              if (other.value !== '_all') {
+                other.checked = false;
+                const otherInputs = document.getElementsByName('value_' + other.value);
+                if (otherInputs && otherInputs.length > 0) {
+                  otherInputs[0].disabled = true;
+                  otherInputs[0].value = '';
+                }
+              }
+            });
+          }
+        } else {
+          // If any specific field is checked, ensure _all is unchecked
+          if (this.checked) {
+            const allCb = document.querySelector('input[name="field"][value="_all"]');
+            if (allCb) {
+              allCb.checked = false;
+            }
+          } else {
+            // If none of the specific fields are checked, re-enable _all by checking it
+            const anyChecked = Array.from(document.querySelectorAll('input[name="field"]')).some(ch => ch.value !== '_all' && ch.checked);
+            if (!anyChecked) {
+              const allCb = document.querySelector('input[name="field"][value="_all"]');
+              if (allCb) {
+                allCb.checked = true;
+                // disable all specific inputs
+                document.querySelectorAll('input[name="field"]').forEach(other => {
+                  if (other.value !== '_all') {
+                    const otherInputs = document.getElementsByName('value_' + other.value);
+                    if (otherInputs && otherInputs.length > 0) {
+                      otherInputs[0].disabled = true;
+                      otherInputs[0].value = '';
+                    }
+                  }
+                });
+              }
+            }
+          }
+        }
       });
     });
 
     // Ensure initial enable/disable state matches checkboxes
-    document.querySelectorAll('input[name="field"]').forEach(cb => {
-      const field = cb.value;
-      const inputs = document.getElementsByName('value_' + field);
-      if (inputs && inputs.length > 0) {
-        inputs[0].disabled = !cb.checked;
+    (function(){
+      let anySpecificChecked = false;
+      document.querySelectorAll('input[name="field"]').forEach(cb => {
+        const field = cb.value;
+        const inputs = document.getElementsByName('value_' + field);
+        if (inputs && inputs.length > 0) {
+          inputs[0].disabled = !cb.checked;
+        }
+        if (cb.checked && cb.value !== '_all') anySpecificChecked = true;
+      });
+      // If a specific field is checked initially, ensure _all is unchecked
+      if (anySpecificChecked) {
+        const allCb = document.querySelector('input[name="field"][value="_all"]');
+        if (allCb) allCb.checked = false;
       }
-    });
+    })();
 
     // Collapsible filters panel: preserve state per index in localStorage and toggle
     const filtersPanel = document.getElementById('filters-panel');

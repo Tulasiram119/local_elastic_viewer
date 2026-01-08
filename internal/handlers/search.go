@@ -5,6 +5,7 @@ import (
 	"log"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"local_elastic_viewer/internal/models"
 
@@ -76,19 +77,46 @@ func (h *Handler) SearchHandler(w http.ResponseWriter, r *http.Request) {
 	fields := r.Form["field"]
 	pageStr := r.FormValue("page")
 
-	if len(fields) == 0 {
-		fields = []string{"_all"}
+	// Sanitize selected fields and normalize _all behavior
+	cleaned := make([]string, 0, len(fields))
+	for _, f := range fields {
+		f = strings.TrimSpace(f)
+		if f == "" {
+			continue
+		}
+		if f == "_all" {
+			cleaned = []string{"_all"}
+			break
+		}
+		cleaned = append(cleaned, f)
 	}
+	if len(cleaned) == 0 {
+		cleaned = []string{"_all"}
+	}
+	fields = cleaned
+
+	// Log raw form for debugging (helps identify what was submitted by the browser)
+	log.Printf("SearchHandler raw form: %+v", r.Form)
 
 	// Collect per-field values (inputs named value_<field>)
 	fieldValues := make(map[string]string)
-	for _, f := range fields {
-		v := r.FormValue("value_" + f)
-		if v != "" {
-			fieldValues[f] = v
+	if !(len(fields) == 1 && fields[0] == "_all") {
+		for _, f := range fields {
+			key := "value_" + f
+			var v string
+			if arr, ok := r.Form[key]; ok && len(arr) > 0 {
+				v = strings.TrimSpace(arr[0])
+			} else {
+				v = strings.TrimSpace(r.FormValue(key))
+			}
+			if v != "" {
+				fieldValues[f] = v
+			}
 		}
 	}
 
+	// Debug log inputs (page parsed after this block)
+	log.Printf("SearchHandler inputs: query=%q fields=%v fieldValues=%v", query, fields, fieldValues)
 	page := 1
 	if pageStr != "" {
 		if p, err := strconv.Atoi(pageStr); err == nil && p > 0 {

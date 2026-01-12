@@ -27,8 +27,9 @@
     </header>
 
     <main class="container">
-      {{if .ErrorTitle}} {{template "error-content" .}} {{else if .IndexName}}
-      {{template "search-content" .}} {{else}} {{template "content" .}} {{end}}
+      {{if .NotFound}} {{template "404-content" .}} {{else if .ErrorTitle}}
+      {{template "error-content" .}} {{else if .IndexName}} {{template
+      "search-content" .}} {{else}} {{template "content" .}} {{end}}
     </main>
 
     <footer>

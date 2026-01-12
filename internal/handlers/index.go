@@ -193,3 +193,26 @@ func (h *Handler) IndexListHandler(w http.ResponseWriter, r *http.Request) {
 			err.Error())
 	}
 }
+
+// NotFoundHandler displays a themed 404 page
+func (h *Handler) NotFoundHandler(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotFound)
+
+	data := map[string]interface{}{
+		"Title":    "404 - Page Not Found",
+		"NotFound": true,
+	}
+
+	if err := h.templates.ExecuteTemplate(w, "base", data); err != nil {
+		log.Printf("Error rendering 404 template: %v", err)
+		http.Error(w, "404 - Page Not Found", http.StatusNotFound)
+	}
+}
+
+// RenderPanicError displays a themed error page for panic recovery
+func (h *Handler) RenderPanicError(w http.ResponseWriter, err interface{}) {
+	h.renderError(w, http.StatusInternalServerError,
+		"Unexpected Error Occurred",
+		"An unexpected error occurred while processing your request. Please try again later.",
+		fmt.Sprintf("%v", err))
+}

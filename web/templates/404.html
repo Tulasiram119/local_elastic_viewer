@@ -1,0 +1,120 @@
+{{define "404-content"}}
+<div class="error-container">
+  <div class="error-icon">🔍</div>
+  <h2 class="error-title">404 - Page Not Found</h2>
+  <p class="error-message">
+    Oops! The page you're looking for doesn't exist. It might have been moved or
+    deleted.
+  </p>
+  <div class="error-actions">
+    <a href="/" class="error-button primary">← Back to Home</a>
+    <a href="javascript:history.back()" class="error-button">Go Back</a>
+  </div>
+</div>
+
+<style>
+  .error-container {
+    max-width: 600px;
+    margin: 4rem auto;
+    text-align: center;
+    padding: 2rem;
+    background: var(--bg-secondary);
+    border-radius: 12px;
+    box-shadow: 0 4px 16px var(--shadow);
+  }
+
+  .error-icon {
+    font-size: 4rem;
+    margin-bottom: 1.5rem;
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%,
+    100% {
+      transform: scale(1);
+      opacity: 1;
+    }
+    50% {
+      transform: scale(1.05);
+      opacity: 0.8;
+    }
+  }
+
+  .error-title {
+    font-size: 2rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 1rem;
+  }
+
+  .error-message {
+    font-size: 1.1rem;
+    color: var(--text-secondary);
+    margin-bottom: 2rem;
+    line-height: 1.6;
+  }
+
+  .error-actions {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .error-button {
+    display: inline-block;
+    padding: 0.75rem 2rem;
+    border-radius: 8px;
+    text-decoration: none;
+    font-weight: 500;
+    transition: all 0.2s;
+    border: 1px solid var(--border-color);
+    background: var(--bg-primary);
+    color: var(--text-primary);
+  }
+
+  .error-button:hover {
+    background: var(--bg-hover);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px var(--shadow);
+  }
+
+  .error-button.primary {
+    background: var(--accent);
+    color: var(--bg-primary);
+    border-color: var(--accent);
+  }
+
+  .error-button.primary:hover {
+    opacity: 0.9;
+  }
+
+  @media (max-width: 768px) {
+    .error-container {
+      margin: 2rem auto;
+      padding: 1.5rem;
+    }
+
+    .error-icon {
+      font-size: 3rem;
+    }
+
+    .error-title {
+      font-size: 1.5rem;
+    }
+
+    .error-message {
+      font-size: 1rem;
+    }
+
+    .error-actions {
+      flex-direction: column;
+    }
+
+    .error-button {
+      width: 100%;
+    }
+  }
+</style>
+{{end}}

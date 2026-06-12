@@ -5,20 +5,25 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{{.Title}} - Elasticsearch Viewer</title>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/css/style.css" />
     <link rel="icon" href="/static/favicon.ico" />
   </head>
   <body>
-    <header>
+    <header class="glass-header">
       <div class="container">
         <div class="header-content">
           <h1>
-            <a href="/">Elasticsearch Viewer</a>
+            <a href="/">Elasticsearch <span class="text-accent">Viewer</span></a>
           </h1>
           <button
             id="theme-toggle"
             class="theme-toggle"
             aria-label="Toggle theme"
+            title="Toggle light/dark theme"
           >
             <span class="theme-icon">◐</span>
           </button>
@@ -34,7 +39,7 @@
 
     <footer>
       <div class="container">
-        <p>&copy; 2024 Elasticsearch Viewer</p>
+        <p>&copy; 2024 Elasticsearch Viewer. Built with Go & Vanilla CSS.</p>
       </div>
     </footer>
 

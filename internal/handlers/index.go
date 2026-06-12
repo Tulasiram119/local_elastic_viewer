@@ -63,6 +63,21 @@ func NewHandler(esClient *elasticsearch.Client) (*Handler, error) {
 			}
 			return false
 		},
+		"truncate": func(length int, v interface{}) string {
+			var s string
+			switch val := v.(type) {
+			case string:
+				s = val
+			default:
+				s = fmt.Sprintf("%v", val)
+			}
+			// Convert to runes for correct length handling of multi-byte characters
+			runes := []rune(s)
+			if len(runes) > length {
+				return string(runes[:length]) + "..."
+			}
+			return s
+		},
 		// Safely extract field mappings from a Result which may be a struct, pointer, or map
 		"getFieldMappings": func(res interface{}) []models.FieldMapping {
 			log.Printf("getFieldMappings called with type %T", res)

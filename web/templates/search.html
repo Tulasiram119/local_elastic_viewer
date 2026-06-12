@@ -1,7 +1,10 @@
 {{define "search-content"}}
 <div class="page-header">
-  <h2>Search: {{.IndexName}}</h2>
-  <a href="/" class="back-link">← Back to indices</a>
+  <h2>Search: <span class="text-accent">{{.IndexName}}</span></h2>
+  <a href="/" class="back-link">
+    <svg style="width:16px; height:16px; display:inline-block; vertical-align:text-bottom; margin-right:4px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+    Back to indices
+  </a>
 </div>
 
 <div class="search-container">
@@ -54,9 +57,18 @@
 <div class="results-info">
   <p>Found <strong>{{.Result.TotalHits}}</strong> documents</p>
   <div class="actions">
-    <button id="view-structure-btn" class="small">View structure</button>
-    <button id="copy-structure-btn" class="small" data-json='{{toJSON (getFieldMappings .Result)}}'>Copy structure</button>
-    <button id="copy-results-btn" class="small" data-json='{{toJSON .Result.Documents}}'>Copy results</button>
+    <button id="view-structure-btn" class="small">
+      <svg style="width:14px; height:14px; display:inline-block; vertical-align:middle; margin-right:4px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"></path></svg>
+      View structure
+    </button>
+    <button id="copy-structure-btn" class="small" data-json='{{toJSON (getFieldMappings .Result)}}'>
+      <svg style="width:14px; height:14px; display:inline-block; vertical-align:middle; margin-right:4px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+      Copy structure
+    </button>
+    <button id="copy-results-btn" class="small" data-json='{{toJSON .Result.Documents}}'>
+      <svg style="width:14px; height:14px; display:inline-block; vertical-align:middle; margin-right:4px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>
+      Copy results
+    </button>
   </div>
 </div>
 
@@ -106,12 +118,15 @@
         <td class="doc-id sticky-col">{{.ID}}</td>
         {{$doc := .}} {{range $field := $.Result.Fields}} {{if ne $field
         "_all"}}
-        <td class="field-value">
-          {{$value := index $doc.Source $field}} {{if isMap $value}}
-          <pre class="nested-json">{{toJSON $value}}</pre>
+        {{$value := index $doc.Source $field}}
+        <td class="field-value tooltip-trigger" data-tooltip="{{if or (isMap $value) (isSlice $value)}}{{toJSON $value}}{{else}}{{$value}}{{end}}">
+          {{if isMap $value}}
+          <pre class="nested-json">{{truncate 150 (toJSON $value)}}</pre>
           {{else if isSlice $value}}
-          <pre class="nested-json">{{toJSON $value}}</pre>
-          {{else}} {{$value}} {{end}}
+          <pre class="nested-json">{{truncate 150 (toJSON $value)}}</pre>
+          {{else}}
+          {{truncate 150 $value}}
+          {{end}}
         </td>
         {{end}} {{end}}
         <td><button class="copy-row" data-json='{{toJSON $doc}}'>Copy</button></td>
@@ -130,9 +145,15 @@
     style="display: inline"
   >
     <input type="hidden" name="query" value="{{.Result.Query}}" />
-    {{range .Result.SearchFields}}<input type="hidden" name="field" value="{{.}}" /><input type="hidden" name="value_{{.}}" value="{{index $.Result.FieldValues .}}" />{{end}}
+    {{range .Result.SearchFields}}
+      <input type="hidden" name="field" value="{{.}}" />
+      {{$val := index $.Result.FieldValues .}}{{if $val}}<input type="hidden" name="value_{{.}}" value="{{$val}}" />{{end}}
+    {{end}}
     <input type="hidden" name="page" value="{{sub .Result.Page 1}}" />
-    <button type="submit" class="page-button">← Previous</button>
+    <button type="submit" class="page-button">
+      <svg style="width:16px; height:16px; display:inline-block; vertical-align:text-bottom; margin-right:4px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+      Previous
+    </button>
   </form>
   {{end}}
 
@@ -145,16 +166,75 @@
     style="display: inline"
   >
     <input type="hidden" name="query" value="{{.Result.Query}}" />
-    {{range .Result.SearchFields}}<input type="hidden" name="field" value="{{.}}" /><input type="hidden" name="value_{{.}}" value="{{index $.Result.FieldValues .}}" />{{end}}
+    {{range .Result.SearchFields}}
+      <input type="hidden" name="field" value="{{.}}" />
+      {{$val := index $.Result.FieldValues .}}{{if $val}}<input type="hidden" name="value_{{.}}" value="{{$val}}" />{{end}}
+    {{end}}
     <input type="hidden" name="page" value="{{add .Result.Page 1}}" />
-    <button type="submit" class="page-button">Next →</button>
+    <button type="submit" class="page-button">
+      Next
+      <svg style="width:16px; height:16px; display:inline-block; vertical-align:text-bottom; margin-left:4px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+    </button>
   </form>
   {{end}}
 </div>
 {{end}}
 
+<div id="global-tooltip" class="global-tooltip hidden"></div>
+
 <script>
   (function(){
+    // Tooltip logic
+    const tooltip = document.getElementById('global-tooltip');
+    let tooltipTimeout;
+
+    if (tooltip) {
+      document.querySelectorAll('.tooltip-trigger').forEach(trigger => {
+        trigger.addEventListener('mouseenter', function(e) {
+          clearTimeout(tooltipTimeout);
+          const text = this.getAttribute('data-tooltip');
+          if (!text) return;
+          
+          tooltip.innerHTML = '';
+          const pre = document.createElement('pre');
+          pre.textContent = text;
+          tooltip.appendChild(pre);
+          tooltip.classList.remove('hidden');
+          
+          // Position it
+          const rect = this.getBoundingClientRect();
+          let top = rect.bottom + window.scrollY + 5;
+          let left = rect.left + window.scrollX;
+          
+          tooltip.style.top = top + 'px';
+          tooltip.style.left = left + 'px';
+          
+          // Adjust if off screen
+          const tooltipRect = tooltip.getBoundingClientRect();
+          if (tooltipRect.right > window.innerWidth) {
+            tooltip.style.left = Math.max(10, window.innerWidth - tooltipRect.width - 20) + 'px';
+          }
+          if (tooltipRect.bottom > window.innerHeight) {
+            // Place above the element if it goes off bottom edge
+            tooltip.style.top = Math.max(10, rect.top + window.scrollY - tooltipRect.height - 5) + 'px';
+          }
+        });
+        
+        trigger.addEventListener('mouseleave', function() {
+          tooltipTimeout = setTimeout(() => {
+            tooltip.classList.add('hidden');
+          }, 150);
+        });
+      });
+      
+      tooltip.addEventListener('mouseenter', function() {
+        clearTimeout(tooltipTimeout);
+      });
+      tooltip.addEventListener('mouseleave', function() {
+        tooltip.classList.add('hidden');
+      });
+    }
+
     const viewBtn = document.getElementById('view-structure-btn');
     if (viewBtn) {
       viewBtn.addEventListener('click', function(){
@@ -302,6 +382,7 @@
 
 {{else}}
 <div class="empty-state">
-  <p>No documents found</p>
+  <svg style="margin: 0 auto 1rem auto; width:48px; height:48px; color:var(--text-muted)" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+  <p>No documents found matching your search criteria.</p>
 </div>
 {{end}} {{end}} {{end}}

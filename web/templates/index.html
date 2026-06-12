@@ -1,7 +1,7 @@
 {{define "content"}}
 <div class="page-header">
   <h2>Elasticsearch Indices</h2>
-  <p class="subtitle">Click on an index to search its documents</p>
+  <p class="subtitle">Select an index below to search its documents.</p>
 </div>
 
 {{if .Indices}}
@@ -18,14 +18,19 @@
     </thead>
     <tbody>
       {{range .Indices}}
-      <tr class="clickable-row" onclick="window.location='/index/{{.Name}}'">
-        <td class="index-name">{{.Name}}</td>
-        <td>{{.DocsCount}}</td>
-        <td>{{.StoreSize}}</td>
+      <tr class="clickable-row" onclick="window.location='/index/{{.Name}}'" title="Search {{.Name}}">
+        <td class="index-name">
+          <svg style="display:inline-block; vertical-align:middle; margin-right:8px; width:18px; height:18px; color:var(--accent-base)" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"></path></svg>
+          {{.Name}}
+        </td>
+        <td style="font-family: 'JetBrains Mono', monospace;">{{.DocsCount}}</td>
+        <td style="font-family: 'JetBrains Mono', monospace;">{{.StoreSize}}</td>
         <td>
           <span class="badge badge-{{.Health}}">{{.Health}}</span>
         </td>
-        <td>{{.Status}}</td>
+        <td>
+          <span class="badge" style="background:var(--bg-hover); color:var(--text-secondary); border: 1px solid var(--border-color);">{{.Status}}</span>
+        </td>
       </tr>
       {{end}}
     </tbody>
@@ -33,6 +38,7 @@
 </div>
 {{else}}
 <div class="empty-state">
-  <p>No indices found</p>
+  <svg style="margin: 0 auto 1rem auto; width:48px; height:48px; color:var(--text-muted)" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path></svg>
+  <p>No indices found in the connected Elasticsearch cluster.</p>
 </div>
 {{end}} {{end}}

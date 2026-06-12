@@ -1,0 +1,27 @@
+{
+  "name": "local_elastic_viewer",
+  "version": "1.0.0",
+  "description": "A scalable Golang web application for browsing and searching Elasticsearch indices with a clean, minimalist UI supporting light and dark modes.",
+  "main": "index.js",
+  "scripts": {
+    "build-css": "npx @tailwindcss/cli -i ./web/static/css/style.css -o ./web/static/css/output.css",
+    "watch-css": "npx @tailwindcss/cli -i ./web/static/css/style.css -o ./web/static/css/output.css --watch",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Tulasiram119/local_elastic_viewer.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/Tulasiram119/local_elastic_viewer/issues"
+  },
+  "homepage": "https://github.com/Tulasiram119/local_elastic_viewer#readme",
+  "devDependencies": {
+    "autoprefixer": "^10.4.23",
+    "postcss": "^8.5.6",
+    "tailwindcss": "^4.1.18"
+  }
+}

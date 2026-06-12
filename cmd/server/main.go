@@ -90,6 +90,10 @@ func main() {
 	r.HandleFunc("/health", handler.HealthHandler).Methods("GET")
 	r.HandleFunc("/test-panic", handler.TestPanicHandler).Methods("GET") // Test route for panic recovery
 
+	// MCP Server routes
+	r.HandleFunc("/mcp", handler.MCPHandler).Methods("GET", "POST")
+	r.HandleFunc("/mcp/message", handler.MCPMessageHandler).Methods("POST")
+
 	// Serve static files
 	r.PathPrefix("/static/").Handler(http.StripPrefix("/static/", http.FileServer(http.Dir("web/static"))))
 

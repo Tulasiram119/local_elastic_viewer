@@ -22,7 +22,7 @@ func Load() *Config {
 		ElasticsearchURL:      getEnv("ELASTICSEARCH_URL", "http://localhost:9200"),
 		ElasticsearchUsername: getEnv("ELASTICSEARCH_USERNAME", ""),
 		ElasticsearchPassword: getEnv("ELASTICSEARCH_PASSWORD", ""),
-		ServerPort:            getEnv("SERVER_PORT", "8080"),
+		ServerPort:            getEnv("SERVER_PORT", "8081"),
 	}
 
 	log.Printf("Configuration loaded: ES URL=%s, Server Port=%s", cfg.ElasticsearchURL, cfg.ServerPort)
